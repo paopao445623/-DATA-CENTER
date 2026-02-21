@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cyber Adventure: 30 ภารกิจ 5 ตัวเลือก</title>
+    <style>
+        :root {
+            --pink-main: #ff69b4;
+            --pink-light: #fff0f5;
+            --wall-color: #ffb6c1;
+            --accent: #ff1493;
+            --correct-bg: #d4edda;
+            --wrong-bg: #f8d7da;
+        }
+        body {
+            margin: 0; padding: 10px; font-family: 'Kanit', sans-serif;
+            background-color: var(--pink-light);
+            display: flex; flex-direction: column; align-items: center;
+            overflow: hidden; touch-action: none;
+        }
+        h2 { color: var(--pink-main); margin: 5px 0; font-size: 1.1rem; text-shadow: 1px 1px white; }
+        #status-bar { 
+            display: flex; justify-content: space-between; width: 330px;
+            margin-bottom: 8px; font-weight: bold; color: var(--accent); font-size: 0.9rem;
+        }
+
+        #game-window {
+            position: relative;
+            width: 330px; height: 330px;
+            background: white; border: 5px solid var(--pink-main);
+            border-radius: 15px; overflow: hidden;
+            display: grid;
+            grid-template-columns: repeat(15, 1fr);
+            grid-template-rows: repeat(15, 1fr);
+        }
+        .cell { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+        .wall { background-color: var(--wall-color); border-radius: 2px; }
+        .box { animation: bounce 1s infinite; }
+        @keyframes bounce { 0%, 100% { transform: scale(0.8); } 50% { transform: scale(1.1); } }
+
+        /* In-Game Popup UI */
+        #game-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            display: none; flex-direction: column; align-items: center;
+            justify-content: center; z-index: 100; padding: 10px; box-sizing: border-box;
+        }
+        .quiz-box {
+            background: white; border: 3px solid var(--pink-main);
+            padding: 10px; border-radius: 15px; width: 100%; box-sizing: border-box;
+            max-height: 95%; overflow-y: auto;
+        }
+        #q-text { font-size: 0.9rem; font-weight: bold; margin-bottom: 8px; color: #333; }
+        .ans-btn {
+            display: block; width: 100%; padding: 8px; margin: 4px 0;
+            border: 1.5px solid var(--pink-main); border-radius: 8px;
+            background: white; color: var(--accent); font-size: 0.8rem; cursor: pointer;
+            text-align: left;
+        }
+
+        .controls {
+            margin-top: 10px; display: grid;
+            grid-template-areas: ". up ." "left down right";
+            gap: 8px;
+        }
+        .btn {
+            width: 50px; height: 50px; background: white;
+            border: 3px solid var(--pink-main); border-radius: 12px;
+            font-size: 20px; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 0 var(--pink-main);
+        }
+    </style>
+</head>
+<body>
+
+    <h2>🌸 Cyber Security: 5 Options Challenge 🌸</h2>
+    <div id="status-bar">
+        <span>🎁 กล่องที่เหลือ: <span id="box-count">0</span></span>
+        <span id="hint">เก็บให้ครบเพื่อเปิดประตู!</span>
+    </div>
+
+    <div id="game-window">
+        <div id="maze-grid" style="display: contents;"></div>
+        <div id="game-overlay">
+            <div class="quiz-box" id="quiz-box">
+                <p id="q-text"></p>
+                <div id="q-options"></div>
+            </div>
+            <div id="win-message" style="display:none; text-align: center;">
+                <h1 style="color: var(--accent);">🎉 ภารกิจสำเร็จ!</h1>
+                <p>น้องได้รับเหรียญเกียรติยศพลเมืองดิจิทัล</p>
+                <button class="ans-btn" style="text-align: center;" onclick="location.reload()">เล่นใหม่อีกครั้ง</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="btn" style="grid-area: up" onclick="move(0, -1)">⬆️</div>
+        <div class="btn" style="grid-area: left" onclick="move(-1, 0)">⬅️</div>
+        <div class="btn" style="grid-area: down" onclick="move(0, 1)">⬇️</div>
+        <div class="btn" style="grid-area: right" onclick="move(1, 0)">➡️</div>
+    </div>
+
+<script>
+    const questions = [
+        { q: "ถ้าคนแปลกหน้าทักแชทมาขอเบอร์โทรศัพท์มือถือ น้องควรทำอย่างไร?", a: ["รีบบอกทันทีเพื่อหาเพื่อนใหม่", "ถามกลับว่าเอาไปทำอะไรแล้วค่อยให้", "ปฏิเสธและรีบไปบอกผู้ปกครอง", "ให้เบอร์ปลอมไปแกล้งกลับ", "บอกว่าให้ไปขอจากคุณครูแทน"], c: 2 },
+        { q: "การตั้งรหัสผ่านแบบใดที่ 'เดาง่ายที่สุด' และอันตรายที่สุด?", a: ["Password@2024", "12345678", "MyCat_Black_99", "I_Love_Pizza_So_Much", "Abc_!@#_123"], c: 1 },
+        { q: "เห็นโฆษณาในเกมว่า 'แจกเพชรฟรี 99,999 เม็ด แค่กรอกรหัสผ่าน'?", a: ["กรอกทันทีเพื่อเอาเพชร", "กรอกแค่ไอดี ไม่กรอกรหัส", "ลองเอาไอดีสำรองไปกรอก", "เป็นข่าวปลอม ห้ามเชื่อเด็ดขาด", "ส่งต่อให้เพื่อนลองก่อน"], c: 3 },
+        { q: "หากเพื่อนถูกนำรูปไปตัดต่อล้อเลียนในกลุ่มห้อง น้องควรทำอย่างไร?", a: ["เข้าไปร่วมหัวเราะกับเพื่อน", "นิ่งเฉยไว้เพราะไม่ใช่เรื่องของเรา", "แชร์รูปต่อให้กลุ่มอื่นดู", "ห้ามเพื่อนและแจ้งครูผู้สอน", "แอบไปแคปภาพมาเก็บไว้ดูเอง"], c: 3 },
+        { q: "Digital Footprint หมายถึงอะไรในโลกอินเทอร์เน็ต?", a: ["การนับก้าวเดินโดยใช้แอป", "ร่องรอยการใช้งานที่เราทิ้งไว้", "ชื่อยี่ห้อคอมพิวเตอร์รุ่นใหม่", "การตั้งค่าขนาดหน้าจอ", "โปรแกรมวาดภาพด้วยนิ้วมือ"], c: 1 },
+        { q: "ถ้าได้รับอีเมลแจ้งว่า 'บัญชีของคุณถูกระงับ ให้คลิกลิงก์เพื่อแก้ไข'?", a: ["คลิกทันทีเพราะกลัวใช้งานไม่ได้", "ตอบกลับอีเมลไปด่า", "ลบทิ้งและห้ามคลิกลิงก์เด็ดขาด", "ส่งลิงก์ให้พ่อช่วยคลิก", "เซฟรูปแนบไว้ในเครื่อง"], c: 2 },
+        { q: "การเปิดกล้องคุยกับคนแปลกหน้าในอินเทอร์เน็ตมีอันตรายอย่างไร?", a: ["อาจถูกบันทึกวิดีโอไปแบล็คเมล", "ทำให้กล้องเสียเร็วขึ้น", "เปลืองแบตเตอรี่โทรศัพท์", "ทำให้เน็ตช้าลง", "ไม่มีอันตรายใดๆ เลย"], c: 0 },
+        { q: "คำว่า 'Cyberbullying' มีความหมายตรงกับข้อใด?", a: ["การซื้อของออนไลน์", "การแกล้งกันผ่านสื่อดิจิทัล", "การเรียนออนไลน์ผ่าน Zoom", "การติดตั้งโปรแกรมป้องกันไวรัส", "การแฮกข้อมูลธนาคาร"], c: 1 },
+        { q: "ก่อนแชร์ข้อมูลที่ได้รับจากไลน์กลุ่ม 'ผู้สูงอายุ' ควรทำสิ่งใดก่อน?", a: ["แชร์ทันทีเพราะเป็นห่วงเพื่อน", "ตรวจสอบแหล่งที่มาและข้อเท็จจริง", "ก็อปปี้ไปโพสต์ในเฟซบุ๊กส่วนตัว", "ส่งต่อให้คนในครอบครัวทุกคน", "เก็บไว้เชื่อคนเดียวไม่ต้องบอกใคร"], c: 1 },
+        { q: "รอยเท้าดิจิทัล (Digital Footprint) ส่งผลเสียต่อเราอย่างไรในอนาคต?", a: ["ทำให้เครื่องคอมพิวเตอร์เก่าเร็ว", "อาจส่งผลต่อการสมัครงานหรือเรียนต่อ", "ทำให้พื้นที่ใน Gmail เต็ม", "ทำให้หาเพื่อนใหม่ได้ยากขึ้น", "ไม่มีผลเสียใดๆ ต่อชีวิตจริง"], c: 1 },
+        { q: "หากมีคนส่งลิงก์มาให้ดาวน์โหลดแอป 'ดูหนังฟรี' แต่นอกสโตร์ปกติ?", a: ["โหลดทันทีจะได้ไม่เปลืองเงิน", "ให้เพื่อนโหลดก่อนถ้าไม่พังค่อยโหลด", "ห้ามโหลดเพราะอาจมีไวรัสแฝง", "ลองโหลดใส่เครื่องคนอื่น", "โหลดมาแล้วรีบลบทิ้ง"], c: 2 },
+        { q: "การโพสต์รูปตั๋วเครื่องบิน หรือที่อยู่บ้านลงโซเชียล มีความเสี่ยงอย่างไร?", a: ["โจรอาจรู้ที่อยู่และช่วงเวลาที่ไม่อยู่บ้าน", "ทำให้รูปในโปรไฟล์ไม่สวย", "เปลืองพื้นที่การโพสต์", "เพื่อนจะมาคอมเมนต์เยอะเกินไป", "ไม่มีความเสี่ยงใดๆ"], c: 0 },
+        { q: "การใช้ WiFi สาธารณะที่ไม่เข้ารหัสลับ ควรระวังเรื่องใดมากที่สุด?", a: ["สัญญาณจะขาดๆ หายๆ", "แบตเตอรี่จะหมดไว", "ข้อมูลสำคัญอาจถูกดักขโมยได้", "คนอื่นจะเห็นหน้าเรา", "จะเข้า YouTube ไม่ได้"], c: 2 },
+        { q: "เมื่อพบเนื้อหาที่รุนแรง หรือไม่เหมาะสมบน Social Media ควรทำอย่างไร?", a: ["กด Like ให้", "กดแชร์ไปให้คนอื่นช่วยดู", "พิมพ์คอมเมนต์ด่าโต้ตอบ", "กดรายงาน (Report) ต่อผู้ให้บริการ", "เซฟเก็บไว้ในคอลเลกชัน"], c: 3 },
+        { q: "บุคคลใดคือ 'เหยื่อ' ของการตกปลา (Phishing)?", a: ["คนที่ชอบซื้อปลาออนไลน์", "คนที่ถูกหลอกให้กรอกรหัสผ่านในเว็บปลอม", "คนที่เล่นเกมตกปลาในมือถือ", "คนที่ถูกแฮกกล้องวงจรปิด", "คนที่ลืมรหัสผ่านตัวเอง"], c: 1 },
+        { q: "การตั้งค่าความเป็นส่วนตัว (Privacy Settings) มีประโยชน์อย่างไร?", a: ["ทำให้เล่นเน็ตได้เร็วขึ้น", "ช่วยจำกัดคนที่เห็นข้อมูลของเรา", "ทำให้หน้าจอสวยงามขึ้น", "ช่วยประหยัดเงินค่าอินเทอร์เน็ต", "ทำให้ไม่ต้องสมัครสมาชิก"], c: 1 },
+        { q: "AI (ปัญญาประดิษฐ์) สามารถสร้างข่าวปลอมได้อย่างไร?", a: ["สร้างวิดีโอปลอม (Deepfake) ที่เหมือนจริง", "คุยโทรศัพท์แทนเราได้", "เขียนโปรแกรมป้องกันไวรัส", "ซ่อมหน้าจอโทรศัพท์ที่แตก", "ลบข้อมูลในโลกออนไลน์ให้หายถาวร"], c: 0 },
+        { q: "หากน้องเผลอไปกดตกลงสมัครบริการ SMS เสียเงินควรทำอย่างไร?", a: ["ปล่อยไว้เฉยๆ เดี๋ยวก็หายไปเอง", "รีบปิดเครื่องหนี", "ติดต่อผู้ให้บริการเครือข่ายเพื่อยกเลิก", "โอนเงินออกให้หมดบัญชี", "เปลี่ยนเบอร์ใหม่ทันที"], c: 2 },
+        { q: "ข้อใดคือการสร้างรหัสผ่านที่ 'แข็งแกร่ง' ที่สุด?", a: ["ชื่อเล่นและวันเกิด", "123456789", "ชื่อจริงภาษาอังกฤษ", "อักษรตัวใหญ่ ตัวเล็ก เลข และสัญลักษณ์", "เบอร์โทรศัพท์มือถือ"], c: 3 },
+        { q: "การสำรองข้อมูล (Backup) มีความสำคัญอย่างไรเมื่อโดนไวรัสเรียกค่าไถ่?", a: ["ทำให้ไวรัสหายไปทันที", "ทำให้เราไม่ต้องจ่ายเงินเพื่อกู้ข้อมูล", "ทำให้คอมพิวเตอร์ทำงานเร็วขึ้น", "ทำให้แฮกเกอร์ตามตัวเราไม่เจอ", "ช่วยให้หน้าจอไม่ดับ"], c: 1 },
+        { q: "หากคนแปลกหน้านัดให้ไปเจอตัวจริงหลังจากคุยกันในเกม?", a: ["ไปพบทันทีเพราะเขาใจดีแจกของ", "ชวนเพื่อนไปหลายๆ คน", "ปฏิเสธและห้ามไปเด็ดขาด", "นัดไปเจอในที่ลับตาคน", "ส่งที่อยู่บ้านให้เขามาหาแทน"], c: 2 },
+        { q: "ข้อมูลใดที่ 'ไม่ควร' โพสต์ลงบน Social Media มากที่สุด?", a: ["รูปอาหารเที่ยง", "รูปแมวที่บ้าน", "เลขบัตรประชาชน", "ชื่อเล่น", "ชื่อโรงเรียน"], c: 2 },
+        { q: "การใช้คอมพิวเตอร์สาธารณะ (เช่น ร้านเน็ต) ควรทำอย่างไรก่อนเลิกใช้?", a: ["แค่ปิดหน้าจอพอ", "Log out ออกจากทุกระบบ", "เปิดหน้าต่างแชททิ้งไว้", "บันทึกรหัสผ่านไว้ให้คนต่อไปใช้", "ไม่ต้องทำอะไรเลย"], c: 1 },
+        { q: "ข้อใดคือมารยาทที่ดีในการใช้อินเทอร์เน็ต (Netiquette)?", a: ["พิมพ์ด่าด้วยคำหยาบคาย", "แชร์รูปน่าอายของเพื่อน", "ใช้วาจาสุภาพและเคารพผู้อื่น", "แอบใช้บัญชีคนอื่นโพสต์", "สแปมข้อความในคอมเมนต์"], c: 2 },
+        { q: "แอปพลิเคชัน 'ฟรี' บางตัวมักจะแลกมาด้วยสิ่งใด?", a: ["การขอเข้าถึงข้อมูลส่วนตัว", "การแถมมือถือใหม่", "การลดค่าไฟที่บ้าน", "การไม่ต้องใช้เน็ตเล่น", "การทำความสะอาดเครื่อง"], c: 0 },
+        { q: "ภัยเงียบจาก 'Cyber Grooming' คืออะไร?", a: ["การขายของถูก", "การล่อลวงเด็กเพื่อวัตถุประสงค์ทางเพศ", "การแฮกข้อมูลบัตรเครดิต", "การเล่นเกมจนไม่นอน", "การติดไวรัสจากการดู YouTube"], c: 1 },
+        { q: "หากโทรศัพท์หาย สิ่งแรกที่ควรทำคืออะไร?", a: ["ซื้อเครื่องใหม่ทันที", "ร้องไห้", "ใช้ฟีเจอร์ Find My หรือสั่งล็อคเครื่อง", "รอคนโทรกลับมา", "โพสต์ด่าโจรลงเฟซบุ๊ก"], c: 2 },
+        { q: "ข้อความประเภทใดเข้าข่าย 'ข่าวปลอม' (Fake News) มากที่สุด?", a: ["พาดหัวน่ากลัวและให้รีบแชร์ต่อ", "ข่าวจากสำนักข่าวหลัก", "ประกาศจากหน่วยงานรัฐ", "พยากรณ์อากาศประจำวัน", "ตารางเรียนของโรงเรียน"], c: 0 },
+        { q: "เมื่อต้องการดาวน์โหลดโปรแกรม ควรโหลดจากที่ใด?", a: ["ลิงก์ในคอมเมนต์ใต้คลิป", "เว็บไซต์หลักของผู้ผลิต (Official)", "เว็บรวมโปรแกรมเถื่อน", "ขอจากเพื่อนในแชท", "คลิกจากป้ายโฆษณาที่เด้งขึ้นมา"], c: 1 },
+        { q: "การยอมรับข้อตกลง (Terms & Conditions) โดยไม่อ่านเลยเสี่ยงอย่างไร?", a: ["ทำให้หน้าจอค้าง", "อาจเป็นการอนุญาตให้แอปขายข้อมูลเรา", "ทำให้สมัครสมาชิกไม่ผ่าน", "ไม่มีความเสี่ยงใดๆ", "ทำให้เครื่องหนักขึ้น"], c: 1 }
+    ];
+
+    const size = 15;
+    let playerPos = { x: 1, y: 1 };
+    let exitPos = { x: 13, y: 13 };
+    let boxes = [];
+    let isLocked = false;
+
+    const mazeLayout = [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,0,0,0,1,0,0,0,1,0,0,0,1,0,1],
+        [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1],
+        [1,0,1,0,0,0,1,0,0,0,1,0,0,0,1],
+        [1,0,1,1,1,1,1,1,1,1,1,1,1,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,1,0,1],
+        [1,1,1,1,1,1,1,0,1,1,1,0,1,0,1],
+        [1,0,0,0,0,0,1,0,1,0,0,0,0,0,1],
+        [1,0,1,1,1,0,1,0,1,0,1,1,1,1,1],
+        [1,0,1,0,0,0,1,0,0,0,0,0,0,0,1],
+        [1,0,1,0,1,1,1,1,1,1,1,1,1,0,1],
+        [1,0,0,0,1,0,0,0,0,0,1,0,0,0,1],
+        [1,1,1,0,1,0,1,1,1,0,1,0,1,1,1],
+        [1,0,0,0,0,0,1,0,0,0,0,0,0,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ];
+
+    function initGame() {
+        boxes = [];
+        let availableTiles = [];
+        for(let y=0; y<size; y++){
+            for(let x=0; x<size; x++){
+                if(mazeLayout[y][x] === 0 && !(x===1 && y===1) && !(x===13 && y===13)) {
+                    availableTiles.push({x,y});
+                }
+            }
+        }
+        // สุ่มวาง 8 กล่องจาก 30 คำถาม
+        for(let i=0; i<8; i++){
+            let idx = Math.floor(Math.random() * availableTiles.length);
+            boxes.push(availableTiles.splice(idx, 1)[0]);
+        }
+        draw();
+    }
+
+    function draw() {
+        const grid = document.getElementById('maze-grid');
+        grid.innerHTML = '';
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                if (mazeLayout[y][x] === 1) cell.classList.add('wall');
+                if (x === playerPos.x && y === playerPos.y) cell.innerHTML = '🐱';
+                else if (boxes.find(b => b.x === x && b.y === y)) cell.innerHTML = '🎁', cell.classList.add('box');
+                else if (x === exitPos.x && y === exitPos.y) cell.innerHTML = (boxes.length === 0) ? '🚪' : '🔒';
+                grid.appendChild(cell);
+            }
+        }
+        document.getElementById('box-count').innerText = boxes.length;
+        if(boxes.length === 0) document.getElementById('hint').innerText = "ทางออกเปิดแล้ว! 🚪";
+    }
+
+    function move(dx, dy) {
+        if (isLocked) return;
+        let nx = playerPos.x + dx, ny = playerPos.y + dy;
+        if (nx >= 0 && nx < size && ny >= 0 && ny < size && mazeLayout[ny][nx] !== 1) {
+            playerPos = { x: nx, y: ny };
+            draw();
+            checkEvent();
+        }
+    }
+
+    function checkEvent() {
+        const boxIdx = boxes.findIndex(b => b.x === playerPos.x && b.y === playerPos.y);
+        if (boxIdx !== -1) {
+            askQuestion(boxIdx);
+        } else if (playerPos.x === exitPos.x && playerPos.y === exitPos.y && boxes.length === 0) {
+            showWin();
+        }
+    }
+
+    function askQuestion(boxIdx) {
+        isLocked = true;
+        const qIdx = Math.floor(Math.random() * questions.length);
+        const q = questions[qIdx];
+        const overlay = document.getElementById('game-overlay');
+        const qText = document.getElementById('q-text');
+        const qOpts = document.getElementById('q-options');
+
+        overlay.style.display = 'flex';
+        qText.innerText = "คำถาม: " + q.q;
+        qOpts.innerHTML = '';
+        
+        q.a.forEach((opt, i) => {
+            const b = document.createElement('button');
+            b.className = 'ans-btn';
+            b.innerText = (i+1) + ". " + opt;
+            b.onclick = () => {
+                if (i === q.c) {
+                    boxes.splice(boxIdx, 1);
+                    overlay.style.display = 'none';
+                    isLocked = false;
+                    draw();
+                } else {
+                    b.style.background = "#f8d7da";
+                    b.innerText = "❌ ผิด! ลองคิดใหม่อีกทีครับ";
+                }
+            };
+            qOpts.appendChild(b);
+        });
+    }
+
+    function showWin() {
+        isLocked = true;
+        document.getElementById('game-overlay').style.display = 'flex';
+        document.getElementById('quiz-box').style.display = 'none';
+        document.getElementById('win-message').style.display = 'block';
+    }
+
+    initGame();
+</script>
+</body>
+</html>
